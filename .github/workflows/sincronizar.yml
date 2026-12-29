@@ -39,6 +39,23 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -r indexador/requirements.txt
 
+      - name: Probar clave de Anthropic
+        if: github.event_name != 'push'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::Falta el secreto ANTHROPIC_API_KEY"; exit 1; fi
+          python - <<'PY'
+          import anthropic, sys
+          try:
+              anthropic.Anthropic().messages.create(model="claude-haiku-5-5", max_tokens=1,
+                  messages=[{"role": "user", "content": "ok"}])
+          except anthropic.AuthenticationError:
+              print("::error::La clave de Anthropic (ANTHROPIC_API_KEY) fue rechazada: está mal copiada, caducada o borrada.")
+              sys.exit(1)
+          print("Clave de Anthropic OK")
+          PY
+
       - name: Indexar Dropbox
         if: github.event_name != 'push'
         env:
